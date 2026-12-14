@@ -29,6 +29,21 @@ jobs:
     with:
       working-directory: chart
 
+  # The release image gate, at pull-request time. release-oci runs this same reusable workflow (chart-images.yaml)
+  # just before it publishes, so a chart that cannot render with its own values, or that references an image that
+  # does not exist, was found only after the tag was pushed (0.1.0 failed this way: repository.org and .name are
+  # required and have no default, so a render without chart/ci/*-values.yaml fails). The gate renders the chart
+  # once per chart/ci/*-values.yaml. The image is pinned by digest and no tag derives from the chart version, so a
+  # placeholder version is enough here; the version under development is not published yet.
+  chart-images:
+    permissions:
+      contents: read
+      packages: read
+    uses: krateo-platformops/.github/.github/workflows/chart-images.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
+    with:
+      chart_version: 0.0.0
+      app_version: 0.0.0
+
   lint-docs:
     uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
 

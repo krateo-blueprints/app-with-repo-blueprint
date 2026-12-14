@@ -11,6 +11,19 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: render with the ci values at pull-request time
+
+Tag 0.1.0 failed the release's image gate (`verify-images / chart-images`): the gate renders the chart with
+`helm template` and the chart's own values, and the two required repository values have no default, so the render
+was refused by the schema. Nothing was published; the next release is 0.1.1.
+
+- `chart/ci/default-values.yaml` supplies the minimal values (example organisation and name) that the gate, and
+  Helm's chart-testing convention, pass to `helm template`. The schema is unchanged: the two values stay required.
+  `ci/` is in `.helmignore`, so the file is not in the published package.
+- `lint.yaml` now calls the same shared `chart-images.yaml`, pinned to the same `.github` version as `release-oci.yaml`,
+  on pull requests and pushes to main. Before, lint rendered the chart with `--set` values of its own, a path the
+  release gate never takes, so the defect passed lint and failed only at release.
+
 ## Unreleased: initial
 
 Created 2026-12-14.

@@ -1,0 +1,6 @@
+# The minimal values that satisfy values.schema.json, for the render the release image gate (chart-images) and
+# Helm's chart-testing run. repository.org and repository.name are required and have no default, so a render of
+# the chart's own values.yaml alone fails; these are example values for that render only, never defaults.
+repository:
+  org: example-org
+  name: example-app

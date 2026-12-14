@@ -3,3 +3,4 @@
 tests/
 *.swp
 *.bak
+ci/
