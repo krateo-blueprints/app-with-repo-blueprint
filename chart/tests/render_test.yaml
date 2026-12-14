@@ -1,0 +1,126 @@
+suite: render
+templates:
+  - templates/deployment.yaml
+  - templates/service.yaml
+  - templates/repository.yaml
+release:
+  name: shop
+set:
+  repository.org: example-org
+  repository.name: shop-code
+tests:
+  - it: renders a Deployment, a Service and a Repository named after the release
+    asserts:
+      - containsDocument: {kind: Deployment, apiVersion: apps/v1, name: shop}
+        template: templates/deployment.yaml
+      - containsDocument: {kind: Service, apiVersion: v1, name: shop}
+        template: templates/service.yaml
+      - containsDocument: {kind: Repository, apiVersion: github.krateo.io/v2022-11-28, name: shop-repo}
+        template: templates/repository.yaml
+
+  - it: sets no namespace on any object, so the composition's namespace applies
+    asserts:
+      - notExists: {path: metadata.namespace}
+        template: templates/deployment.yaml
+      - notExists: {path: metadata.namespace}
+        template: templates/service.yaml
+      - notExists: {path: metadata.namespace}
+        template: templates/repository.yaml
+
+  - it: creates the repository in the named org, private by default, with the provider's configuration
+    template: templates/repository.yaml
+    asserts:
+      - equal: {path: spec.org, value: example-org}
+      - equal: {path: spec.name, value: shop-code}
+      - equal: {path: spec.visibility, value: private}
+      - equal: {path: spec.private, value: true}
+      - equal: {path: spec.auto_init, value: true}
+      - equal: {path: spec.configurationRef.name, value: github-blueprints-config}
+      - equal: {path: spec.configurationRef.namespace, value: krateo-system}
+
+  - it: creates a public repository when asked
+    template: templates/repository.yaml
+    set:
+      repository.visibility: public
+    asserts:
+      - equal: {path: spec.visibility, value: public}
+      - equal: {path: spec.private, value: false}
+
+  - it: takes the configuration reference from values
+    template: templates/repository.yaml
+    set:
+      repository.configurationRef.name: other-config
+      repository.configurationRef.namespace: other-ns
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: other-config}
+      - equal: {path: spec.configurationRef.namespace, value: other-ns}
+
+  - it: labels the workload's pods and the repository with the composition id
+    set:
+      global.compositionId: r0123456789ab
+    asserts:
+      - equal: {path: 'spec.template.metadata.labels["krateo.io/composition-id"]', value: r0123456789ab}
+        template: templates/deployment.yaml
+      - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: r0123456789ab}
+        template: templates/repository.yaml
+
+  - it: defaults to one replica and honours replicas
+    template: templates/deployment.yaml
+    asserts:
+      - equal: {path: spec.replicas, value: 1}
+  - it: honours replicas
+    template: templates/deployment.yaml
+    set:
+      workload.replicas: 3
+    asserts:
+      - equal: {path: spec.replicas, value: 3}
+
+  - it: runs the image by digest, never by tag
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/nginx/nginx-unprivileged@sha256:169b069632fc542f6cee7a4bc7df2c50c27364faa26df14a0fbff44ea2092607
+
+  - it: small is the default size and requests 25m and 32Mi
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+
+  - it: medium requests 100m and 64Mi
+    template: templates/deployment.yaml
+    set:
+      workload.size: medium
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+
+  - it: large requests 250m and 128Mi
+    template: templates/deployment.yaml
+    set:
+      workload.size: large
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+
+  - it: probes the page on the named port, liveness and readiness
+    template: templates/deployment.yaml
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].livenessProbe.httpGet', value: {path: /, port: http}}
+      - equal: {path: 'spec.template.spec.containers[0].readinessProbe.httpGet', value: {path: /, port: http}}
+
+  - it: the Service selects the Deployment's pods
+    template: templates/service.yaml
+    asserts:
+      - equal: {path: spec.type, value: ClusterIP}
+      - equal: {path: 'spec.selector["app.kubernetes.io/instance"]', value: shop}

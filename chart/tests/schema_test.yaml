@@ -1,0 +1,90 @@
+suite: values schema
+templates:
+  - templates/deployment.yaml
+release:
+  name: shop
+set:
+  repository.org: example-org
+  repository.name: shop-code
+tests:
+  - it: accepts the two required values and the chart's defaults
+    asserts:
+      - isKind: {of: Deployment}
+
+  - it: accepts the global value Krateo injects at install
+    set:
+      global.compositionId: r0123456789ab
+    asserts:
+      - isKind: {of: Deployment}
+
+  - it: refuses a values file with no repository
+    set:
+      repository: null
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a repository with no org
+    set:
+      repository.org: null
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a repository with no name
+    set:
+      repository.name: null
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an empty org
+    set:
+      repository.org: ""
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a repository name with a slash
+    set:
+      repository.name: other-org/code
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a visibility that is not private or public
+    set:
+      repository.visibility: internal
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a size that does not exist
+    set:
+      workload.size: huge
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses zero replicas
+    set:
+      workload.replicas: 0
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a key it does not know
+    set:
+      replicaCount: 2
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an unknown key inside a nested object
+    set:
+      repository.topics: x
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an image given by tag
+    set:
+      image.digest: latest
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a pull policy that does not exist
+    set:
+      image.pullPolicy: Sometimes
+    asserts:
+      - failedTemplate: {}

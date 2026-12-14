@@ -1,0 +1,29 @@
+# The GitHub repository this composition creates. repository.org and repository.name are REQUIRED and have no
+# default (the schema refuses a values file without them): the repository lands in an organisation the person
+# names, never in one the chart picks.
+repository:
+  description: Created by a Krateo blueprint.
+  # private or public. It is applied when the repository is created and never reconciled afterwards.
+  visibility: private
+  # Which RepositoryConfiguration authenticates the provider. The configuration is looked up in the namespace
+  # named here, not in the composition's own: the child platform keeps it in krateo-system.
+  configurationRef:
+    name: github-blueprints-config
+    namespace: krateo-system
+
+# The workload: small, medium or large sets the container's requests and limits.
+workload:
+  size: small
+  replicas: 1
+
+# The container image, by digest. Any unprivileged image that serves on port 8080 and writes only under /tmp
+# will do (nginx-unprivileged does).
+image:
+  repository: public.ecr.aws/nginx/nginx-unprivileged
+  digest: sha256:169b069632fc542f6cee7a4bc7df2c50c27364faa26df14a0fbff44ea2092607
+  pullPolicy: IfNotPresent
+
+# Injected by Krateo for every composition, which replaces these defaults. compositionId is the composition's UID: the
+# Deployment's pod template and the Repository carry it as the label krateo.io/composition-id. Do not set it by hand.
+global:
+  compositionId: ""

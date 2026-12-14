@@ -1,0 +1,20 @@
+# app-with-repo-blueprint
+
+A small Krateo blueprint that creates a web workload and one GitHub repository (github.krateo.io Repository).
+Published to oci://ghcr.io/krateo-blueprints/charts/app-with-repo on the blueprints channel.
+
+## Shape
+- chart/ holds the chart: Chart.yaml, values.yaml, values.schema.json, compositiondefinition.yaml, templates/, tests/.
+- It renders a Deployment (unprivileged nginx by digest), a ClusterIP Service and a Repository. No Secret,
+  NetworkPolicy or cluster-scoped object. All objects are in the composition's namespace.
+- values.schema.json is closed at every level; repository.org and repository.name are required with no default;
+  the image must be given by sha256 digest.
+
+## Behaviour to know
+- Deleting the composition deletes the GitHub repository (github-provider-kog deletes it with the CR).
+- repository.visibility is create-only: it is not reconciled after creation.
+- Metering is declared by the platform, not by this chart. The chart does not adopt blueprint contract v2.
+
+## Versioning
+- version, appVersion and the CompositionDefinition's chart version are the CHART_VERSION placeholder, stamped
+  from the release tag. The generated kind is AppWithRepo, served at composition.krateo.io/v<version, dots as dashes>.

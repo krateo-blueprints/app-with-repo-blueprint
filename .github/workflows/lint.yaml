@@ -1,0 +1,114 @@
+name: lint
+
+# Checks the chart on every pull request and every push to main: the shared pinned-uses, lint-docs and
+# chart-defaults checks, then lint, render, helm-unittest and the properties of the render the blueprint
+# an in-namespace blueprint requires. The release refuses a commit with no successful run of this workflow (krateo-blueprints/charts
+# PUBLISHING.md rule 10), and a release tags a commit on main, which a pull_request run never covers.
+on:
+  pull_request:
+    paths:
+      - "**"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  # krateo-blueprints/charts PUBLISHING.md rules 9 and 14: every reusable workflow and the shared chart-push action are
+  # pinned by commit SHA with a version comment, and no chart is pushed bare. The shared check refuses anything else.
+  pinned-uses:
+    permissions:
+      contents: read
+    uses: krateo-blueprints/charts/.github/workflows/pinned-uses.yaml@b93c2a34f240cbc85e9e3f22e7c8df7d89eba74c # 1.15.2
+
+  # PUBLISHING.md rule 15: values.schema.json documents no default that values.yaml does not apply.
+  chart-defaults:
+    permissions:
+      contents: read
+    uses: krateo-blueprints/charts/.github/workflows/chart-defaults.yaml@b93c2a34f240cbc85e9e3f22e7c8df7d89eba74c # 1.15.2
+    with:
+      working-directory: chart
+
+  lint-docs:
+    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          # helm-unittest 1.2.1 is proven with this helm.
+          version: v3.19.0
+
+      # Helm refuses the placeholder as a version, so every check below runs on a copy stamped the way the
+      # release stamps it (Chart.yaml and compositiondefinition.yaml).
+      - name: Stamp the CHART_VERSION placeholder
+        run: echo "STAMPED=$(hack/stamp.sh 0.0.0)" >> "$GITHUB_ENV"
+
+      - name: helm lint --strict
+        run: |
+          set -euo pipefail
+          # Helm injects `global` at install, which no offline render sees: a closed schema must accept it.
+          # The two repository values are required and have no default, so every render supplies them.
+          helm lint --strict "$STAMPED" --set global.compositionId=r0123456789ab \
+            --set repository.org=example-org --set repository.name=example-repo
+
+      - name: Render, and hold the render to the rules of an in-namespace blueprint
+        run: |
+          set -euo pipefail
+          helm template app-with-repo "$STAMPED" --set global.compositionId=r0123456789ab \
+            --set repository.org=example-org --set repository.name=example-repo > render.yaml
+          n=$(grep -c '^kind:' render.yaml)
+          echo "rendered ${n} objects"
+          [ "$n" -eq 3 ] || { echo "::error::the chart rendered ${n} objects, expected exactly 3"; exit 1; }
+          # Nothing cluster-scoped, no Secret and no NetworkPolicy: everything this chart creates lives in the
+          # composition's namespace.
+          if grep -E '^kind: (NetworkPolicy|Secret|ClusterRole|ClusterRoleBinding|Namespace|CustomResourceDefinition|PersistentVolume|StorageClass|IngressClass|PriorityClass)$' render.yaml; then
+            echo "::error::the render holds a kind this blueprint must not ship"; exit 1
+          fi
+          if grep -E '^  namespace:' render.yaml; then
+            echo "::error::an object sets metadata.namespace; the composition's namespace must apply"; exit 1
+          fi
+          # Every image is pinned by digest.
+          images=$(grep -E '^\s+image:' render.yaml | sed -E 's/^\s+image:\s*//; s/"//g')
+          [ -n "$images" ] || { echo "::error::no image in the render"; exit 1; }
+          while read -r i; do
+            case "$i" in *@sha256:????????????????????????????????????????????????????????????????) ;; *) echo "::error::image '$i' is not pinned by digest"; exit 1;; esac
+          done <<< "$images"
+          # The image the release's gate checks (krateo.io/images) is the image the render runs.
+          for i in $images; do
+            grep -qF "$i" chart/Chart.yaml || { echo "::error::$i is not listed in Chart.yaml's krateo.io/images"; exit 1; }
+          done
+
+      # PUBLISHING.md rule 20: krateo.io/creates equals the render. The rule renders with the chart's own values only;
+      # this chart's two required values have no default, so the render supplies them (see docs/log.md).
+      - name: krateo.io/creates equals the render
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pyyaml
+          python3 -I hack/check_creates.py --self-test
+          python3 -I hack/check_creates.py "$STAMPED/Chart.yaml" render.yaml
+
+      - name: helm-unittest (REQUIRED, fails without the plugin)
+        run: |
+          set -euo pipefail
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
+          out=$(helm unittest "$STAMPED" | tee /dev/stderr)
+          grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
+          grep -q 'Test Suites: .*4 passed, 4 total' <<< "$out" || { echo "::error::expected 4 suites"; exit 1; }
+
+      # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
+      # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
+      # list are ACCEPTED before it checks any rejection, so a validator that refuses everything cannot pass.
+      - name: Install PyYAML for the retraction check
+        run: pip install --quiet pyyaml
+
+      - name: Validate retracted-versions.yaml
+        run: |
+          set -euo pipefail
+          python3 -I hack/check_retracted_versions.py --self-test
+          python3 -I hack/check_retracted_versions.py

@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "App with repository blueprint values",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repository"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "description": "Injected by Krateo at install. Not set by hand."
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org", "name"],
+      "description": "The GitHub repository this composition creates. Deleting the composition deletes the repository.",
+      "properties": {
+        "org": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 39,
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$",
+          "description": "The GitHub organisation to create the repository in. No default: use an organisation meant for this."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "description": "The repository name."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 350,
+          "default": "Created by a Krateo blueprint.",
+          "description": "The repository description."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "public"],
+          "default": "private",
+          "description": "private or public. Applied when the repository is created; changing it later does nothing, so recreate the composition to change it."
+        },
+        "configurationRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The github-provider-kog RepositoryConfiguration that authenticates the repository. Leave the default on a Krateo child platform.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "default": "github-blueprints-config",
+              "description": "Name of the RepositoryConfiguration."
+            },
+            "namespace": {
+              "type": "string",
+              "minLength": 1,
+              "default": "krateo-system",
+              "description": "Namespace of the RepositoryConfiguration. The provider looks in the composition's own namespace when none is given, so the default names the one the platform uses."
+            }
+          }
+        }
+      }
+    },
+    "workload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The small web workload.",
+      "properties": {
+        "size": {
+          "type": "string",
+          "enum": ["small", "medium", "large"],
+          "default": "small",
+          "description": "small is 25m CPU and 32Mi of memory requested, medium 100m and 64Mi, large 250m and 128Mi. Limits are set from the size too."
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 1,
+          "description": "Number of pod replicas."
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The container image, pinned by digest.",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "default": "public.ecr.aws/nginx/nginx-unprivileged",
+          "description": "Image repository, without a tag or digest."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "default": "sha256:169b069632fc542f6cee7a4bc7df2c50c27364faa26df14a0fbff44ea2092607",
+          "description": "Image digest (sha256:...). A tag is not accepted: the image that runs is the image that was reviewed."
+        },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["IfNotPresent", "Always", "Never"],
+          "default": "IfNotPresent",
+          "description": "Image pull policy."
+        }
+      }
+    }
+  }
+}
