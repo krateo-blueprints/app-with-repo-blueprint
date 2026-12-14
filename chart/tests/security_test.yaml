@@ -1,0 +1,35 @@
+suite: security context
+templates:
+  - templates/deployment.yaml
+release:
+  name: shop
+set:
+  repository.org: example-org
+  repository.name: shop-code
+tests:
+  - it: runs as a fixed non-root user with the default seccomp profile
+    asserts:
+      - equal: {path: spec.template.spec.securityContext.runAsNonRoot, value: true}
+      - equal: {path: spec.template.spec.securityContext.runAsUser, value: 101}
+      - equal: {path: spec.template.spec.securityContext.seccompProfile.type, value: RuntimeDefault}
+
+  - it: drops every capability and forbids privilege escalation
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation', value: false}
+      - equal: {path: 'spec.template.spec.containers[0].securityContext.capabilities.drop', value: [ALL]}
+      - notExists: {path: 'spec.template.spec.containers[0].securityContext.capabilities.add'}
+
+  - it: has a read-only root filesystem and one writable scratch directory
+    asserts:
+      - equal: {path: 'spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem', value: true}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: tmp, mountPath: /tmp}
+      - equal: {path: 'spec.template.spec.volumes[0].emptyDir.sizeLimit', value: 16Mi}
+
+  - it: is not privileged and shares nothing with the node
+    asserts:
+      - notExists: {path: 'spec.template.spec.containers[0].securityContext.privileged'}
+      - notExists: {path: spec.template.spec.hostNetwork}
+      - notExists: {path: spec.template.spec.hostPID}
+      - equal: {path: spec.template.spec.automountServiceAccountToken, value: false}

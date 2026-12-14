@@ -1,0 +1,21 @@
+suite: what an install creates
+templates:
+  - templates/deployment.yaml
+  - templates/service.yaml
+  - templates/repository.yaml
+release:
+  name: shop
+set:
+  repository.org: example-org
+  repository.name: shop-code
+tests:
+  - it: renders exactly one of each kind the chart declares in krateo.io/creates, and nothing else
+    asserts:
+      - hasDocuments: {count: 1}
+        template: templates/deployment.yaml
+      - hasDocuments: {count: 1}
+        template: templates/service.yaml
+      - hasDocuments: {count: 1}
+        template: templates/repository.yaml
+      - isKind: {of: Repository}
+        template: templates/repository.yaml

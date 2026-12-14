@@ -1,0 +1,14 @@
+# An AppWithRepo: a private repository in an organisation you name, and a medium workload.
+# The apiVersion follows the chart version: v0-1-0 is 0.1.0.
+apiVersion: composition.krateo.io/v0-1-0
+kind: AppWithRepo
+metadata:
+  name: shop
+  namespace: my-team
+spec:
+  repository:
+    org: example-org
+    name: shop-code
+    visibility: private
+  workload:
+    size: medium

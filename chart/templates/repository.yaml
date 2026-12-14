@@ -1,0 +1,20 @@
+apiVersion: github.krateo.io/v2022-11-28
+kind: Repository
+metadata:
+  name: {{ include "app-with-repo.name" . }}-repo
+  labels:
+    {{- include "app-with-repo.labels" . | nindent 4 }}
+    # The composition's UID (global.compositionId, injected by Krateo). Read with a default and never `required`:
+    # the render that records the chart's images does not inject global.*.
+    krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }}
+spec:
+  configurationRef:
+    name: {{ .Values.repository.configurationRef.name | quote }}
+    namespace: {{ .Values.repository.configurationRef.namespace | quote }}
+  org: {{ required "repository.org is required: the GitHub organisation the repository is created in" .Values.repository.org | quote }}
+  name: {{ required "repository.name is required: the name of the repository to create" .Values.repository.name | quote }}
+  description: {{ .Values.repository.description | quote }}
+  # visibility and private are create-only in effect: honoured when the repository is created, never reconciled.
+  visibility: {{ .Values.repository.visibility | quote }}
+  private: {{ eq .Values.repository.visibility "private" }}
+  auto_init: true
