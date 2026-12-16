@@ -1,0 +1,13 @@
+# The values the blueprint sandbox installs with, on top of values.yaml (the sandbox validates the merge against
+# values.schema.json before it installs anything). Not defaults: nothing outside the sandbox reads this file.
+#
+# repository.org and repository.name are required and have no default, so the sandbox needs stand-ins. They are
+# placeholders, not a real organisation or repository.
+repository:
+  org: sandbox-placeholder
+  name: sandbox-placeholder
+  # The Repository is an external resource: it needs a RepositoryConfiguration and a GitHub credential, which the
+  # sandbox does not have, so it cannot become Ready there, and it must never create a repository on GitHub. The
+  # sandbox waits for every rendered kind that reports a Ready condition, so the Repository is left out of the
+  # sandbox install. The workload (Deployment and Service) is still installed and waited for.
+  enabled: false

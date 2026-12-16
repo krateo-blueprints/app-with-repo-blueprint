@@ -17,6 +17,7 @@ The schema (`chart/values.schema.json`) is closed at every level. `repository` i
 
 | value | type | default | limits |
 |---|---|---|---|
+| `repository.enabled` | boolean | `true` | create the `Repository`; only `chart/sandbox-values.yaml` sets it `false` |
 | `repository.org` | string | none, required | 1 to 39 characters, letters, digits and hyphens |
 | `repository.name` | string | none, required | 1 to 100 characters, letters, digits, `.`, `_`, `-` |
 | `repository.description` | string | `Created by a Krateo blueprint.` | at most 350 characters |
@@ -32,3 +33,8 @@ The schema (`chart/values.schema.json`) is closed at every level. `repository` i
 
 `repository.org` has no default on purpose: the repository is created in the organisation the person names.
 Because it and `repository.name` are required, rendering this chart needs them; every command in these docs sets them.
+
+`chart/sandbox-values.yaml` is read by the blueprint sandbox only (its Validate step). It supplies placeholder
+`repository.org` and `repository.name` (`sandbox-placeholder`) and sets `repository.enabled: false`, so the sandbox
+installs the workload and never a `Repository`: that kind needs a credential the sandbox does not have and must not
+create a real repository. Leave `repository.enabled` on in every real install.

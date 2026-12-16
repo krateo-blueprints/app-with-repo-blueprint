@@ -1,0 +1,52 @@
+suite: sandbox values
+templates:
+  - templates/deployment.yaml
+  - templates/service.yaml
+  - templates/repository.yaml
+release:
+  name: shop
+tests:
+  - it: sandbox-values.yaml validates against the schema and renders the workload without a Repository
+    values:
+      - ../sandbox-values.yaml
+    asserts:
+      - isKind: {of: Deployment}
+        template: templates/deployment.yaml
+      - isKind: {of: Service}
+        template: templates/service.yaml
+      - hasDocuments: {count: 0}
+        template: templates/repository.yaml
+
+  - it: sandbox-values.yaml names placeholders, not a real organisation
+    values:
+      - ../sandbox-values.yaml
+    set:
+      repository.enabled: true
+    asserts:
+      - equal: {path: spec.org, value: sandbox-placeholder}
+        template: templates/repository.yaml
+
+  - it: the Repository is on by default
+    set:
+      repository.org: example-org
+      repository.name: shop-code
+    asserts:
+      - hasDocuments: {count: 1}
+        template: templates/repository.yaml
+
+  - it: the Repository is omitted when repository.enabled is false
+    set:
+      repository.org: example-org
+      repository.name: shop-code
+      repository.enabled: false
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/repository.yaml
+
+  - it: refuses a non-boolean repository.enabled
+    set:
+      repository.org: example-org
+      repository.name: shop-code
+      repository.enabled: "no"
+    asserts:
+      - failedTemplate: {}

@@ -15,6 +15,11 @@
       "required": ["org", "name"],
       "description": "The GitHub repository this composition creates. Deleting the composition deletes the repository.",
       "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Create the GitHub Repository. On by default. Only a sandbox test of this blueprint turns it off (see sandbox-values.yaml), because a repository is an external resource that cannot become Ready without a credential; leave it on everywhere else."
+        },
         "org": {
           "type": "string",
           "minLength": 1,

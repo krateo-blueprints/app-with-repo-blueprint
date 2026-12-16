@@ -1,3 +1,4 @@
+{{- if .Values.repository.enabled }}
 apiVersion: github.krateo.io/v2022-11-28
 kind: Repository
 metadata:
@@ -18,3 +19,4 @@ spec:
   visibility: {{ .Values.repository.visibility | quote }}
   private: {{ eq .Values.repository.visibility "private" }}
   auto_init: true
+{{- end }}

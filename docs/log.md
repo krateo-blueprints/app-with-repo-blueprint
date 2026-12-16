@@ -11,6 +11,19 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: sandbox-values.yaml, so the sandbox Validate passes
+
+The blueprint sandbox validates `values.yaml` plus an optional chart-root `sandbox-values.yaml` against
+`values.schema.json` before installing. The two required repository values have no default and the chart shipped no
+`sandbox-values.yaml`, so Validate failed with `preflight:sandbox-values:schema`. The sandbox also waits for every
+rendered kind that has a Ready condition, and the `Repository` cannot become Ready there (no credential, no
+RepositoryConfiguration), so it would have failed `install:not-ready:repository/...` next.
+
+- `chart/sandbox-values.yaml` supplies placeholder `repository.org` and `repository.name` and sets
+  `repository.enabled: false`.
+- New value `repository.enabled` (boolean, default `true`): `false` omits the `Repository`. The default render is
+  unchanged. The next release is 0.1.3.
+
 ## Unreleased: render with the ci values at pull-request time
 
 Tag 0.1.0 failed the release's image gate (`verify-images / chart-images`): the gate renders the chart with
