@@ -22,7 +22,7 @@ workload:
 # will do (nginx-unprivileged does).
 image:
   repository: public.ecr.aws/nginx/nginx-unprivileged
-  digest: sha256:169b069632fc542f6cee7a4bc7df2c50c27364faa26df14a0fbff44ea2092607
+  digest: sha256:2f4941bde3c236817a85477f838e0a327cca4f221a20d01bcd49d5b34153636f
   pullPolicy: IfNotPresent
 
 # Injected by Krateo for every composition, which replaces these defaults. compositionId is the composition's UID: the
