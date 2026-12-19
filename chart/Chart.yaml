@@ -31,4 +31,4 @@ annotations:
   # The one image the chart runs, by digest (nginx-unprivileged 1.30.9, alpine-slim, public on Amazon ECR
   # Public). The release's image gate checks it exists and appears literally in the render.
   krateo.io/images: |-
-    public.ecr.aws/nginx/nginx-unprivileged@sha256:169b069632fc542f6cee7a4bc7df2c50c27364faa26df14a0fbff44ea2092607
+    public.ecr.aws/nginx/nginx-unprivileged@sha256:2f4941bde3c236817a85477f838e0a327cca4f221a20d01bcd49d5b34153636f
