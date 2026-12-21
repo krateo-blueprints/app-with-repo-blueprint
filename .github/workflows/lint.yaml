@@ -114,7 +114,10 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*5 passed, 5 total' <<< "$out" || { echo "::error::expected 5 suites"; exit 1; }
+          # The expected count is the number of `suite:` documents under chart/tests, so it cannot go stale, and a suite that is
+          # skipped or dropped still fails the run.
+          want=$(cat chart/tests/*.yaml | grep -c '^suite:')
+          grep -q "Test Suites: .*${want} passed, ${want} total" <<< "$out" || { echo "::error::expected ${want} suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
