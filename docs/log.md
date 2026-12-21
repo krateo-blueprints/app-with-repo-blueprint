@@ -11,6 +11,13 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: tags become GitHub custom properties
+
+New `templates/tag-properties.yaml`: one `RepoCustomPropertyValue` per tag the platform mirrors (ConfigMap
+`cmp-tag-properties`) that the composition carries as a label. Both reads are `lookup`s, so a render without a cluster
+or without the ConfigMap is unchanged and `krateo.io/creates` is unchanged. The property definitions are not created
+here. Needs github-provider-kog 0.23.0 or later with the `RepoCustomPropertyValue` kind and its configuration.
+
 ## Unreleased: sandbox-values.yaml, so the sandbox Validate passes
 
 The blueprint sandbox validates `values.yaml` plus an optional chart-root `sandbox-values.yaml` against
