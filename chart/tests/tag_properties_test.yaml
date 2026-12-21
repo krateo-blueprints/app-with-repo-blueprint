@@ -231,3 +231,42 @@ tests:
   - it: renders nothing when the only ConfigMap is in the namespace a value points at (planted control)
     asserts:
       - hasDocuments: {count: 0}
+
+---
+suite: tags, two keys that normalise to the same name prefix
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+  global.compositionApiVersion: composition.krateo.io/v0-1-4
+  global.compositionKind: AppWithRepo
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-4/AppWithRepo": {gvr: {group: composition.krateo.io, version: v0-1-4, resource: appwithrepos}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data: {keys: "Cost_Center,cost-center"}
+    - apiVersion: composition.krateo.io/v0-1-4
+      kind: AppWithRepo
+      metadata: {name: shop, namespace: dev-team, labels: {Cost_Center: b-100, cost-center: b-200}}
+tests:
+  - it: renders two objects whose names share the prefix and differ only by the sha of the key
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: metadata.name, value: shop-prop-cost-center-dc3b98}
+        documentIndex: 0
+      - equal: {path: metadata.name, value: shop-prop-cost-center-410213}
+        documentIndex: 1
+      - equal: {path: spec.property_name, value: Cost_Center}
+        documentIndex: 0
+      - equal: {path: spec.property_name, value: cost-center}
+        documentIndex: 1
