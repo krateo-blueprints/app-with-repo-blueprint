@@ -3,6 +3,7 @@ templates:
   - templates/tag-properties.yaml
 release:
   name: shop
+  namespace: dev-team
 set:
   repository.org: example-org
   repository.name: shop-code
@@ -101,6 +102,7 @@ templates:
   - templates/tag-properties.yaml
 release:
   name: shop
+  namespace: dev-team
 set:
   repository.org: example-org
   repository.name: shop-code
@@ -127,6 +129,7 @@ templates:
   - templates/tag-properties.yaml
 release:
   name: shop
+  namespace: dev-team
 set:
   repository.org: example-org
   repository.name: shop-code
@@ -151,3 +154,80 @@ tests:
     asserts:
       - hasDocuments: {count: 1}
       - equal: {path: spec.property_name, value: owner}
+
+---
+suite: tags, values that address a read are ignored
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+  global.compositionApiVersion: composition.krateo.io/v0-1-4
+  global.compositionKind: AppWithRepo
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  # a tenant can write these into its own composition; the chart must not read from where they point
+  global.krateoNamespace: other-ns
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-4/AppWithRepo": {gvr: {group: composition.krateo.io, version: v0-1-4, resource: appwithrepos}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data: {keys: "billing"}
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: other-ns}
+      data: {keys: "secret-key"}
+    - apiVersion: composition.krateo.io/v0-1-4
+      kind: AppWithRepo
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100, secret-key: leaked}}
+tests:
+  - it: reads the key list from krateo-system only, whatever global.krateoNamespace says
+    asserts:
+      - hasDocuments: {count: 1}
+      - equal: {path: spec.property_name, value: billing}
+      - equal: {path: spec.value, value: b-100}
+
+  - it: reads nothing when the composition namespace it was handed is not the release namespace
+    set:
+      global.compositionNamespace: another-team
+    asserts:
+      - hasDocuments: {count: 0}
+
+---
+suite: tags, a ConfigMap only in a namespace a value points at
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+  global.compositionApiVersion: composition.krateo.io/v0-1-4
+  global.compositionKind: AppWithRepo
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.krateoNamespace: other-ns
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-4/AppWithRepo": {gvr: {group: composition.krateo.io, version: v0-1-4, resource: appwithrepos}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: other-ns}
+      data: {keys: "billing"}
+    - apiVersion: composition.krateo.io/v0-1-4
+      kind: AppWithRepo
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100}}
+tests:
+  - it: renders nothing when the only ConfigMap is in the namespace a value points at (planted control)
+    asserts:
+      - hasDocuments: {count: 0}
