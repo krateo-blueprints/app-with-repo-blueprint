@@ -36,6 +36,26 @@ them at creation only. `auto_init` is true, so the repository starts with a firs
 
 **Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it.**
 
+## Tags as GitHub custom properties
+
+A composition's tags are Kubernetes labels. Where the platform mirrors tags to GitHub, the chart also renders one
+`github.krateo.io/RepoCustomPropertyValue` per mirrored tag the composition carries with a non-empty value, which
+sets that custom property on the repository (`<release>-prop-<key>-<hash>`, same configuration as the `Repository`).
+
+- The mirrored keys are listed in the ConfigMap `cmp-tag-properties` (key `keys`, one per line or comma separated)
+  in the Krateo namespace, which the platform writes. Without that ConfigMap the chart renders nothing extra, so an
+  install elsewhere behaves exactly as before.
+- The property **definitions** (name, allowed values or pattern) are not created here: they exist once per GitHub
+  organisation, at platform level. This chart never defines or deletes one. A value GitHub refuses (outside the
+  property's allowed values or pattern) leaves that `RepoCustomPropertyValue` not Ready with GitHub's message, and no
+  value on GitHub.
+- The composition's labels are read back with `lookup` (the global values Krateo injects name the composition), so
+  they are not part of `values.yaml`. A label edit reaches GitHub within about two resyncs, not instantly.
+- Deleting a `RepoCustomPropertyValue` (a tag removed, or the composition deleted) unsets that one property on that
+  one repository.
+- `krateo.io/creates` does not list `RepoCustomPropertyValue`: it is rendered only where a cluster has the ConfigMap
+  and the composition, which an offline render does not have.
+
 ## The workload
 
 A non-root, read-only-root-filesystem nginx on port 8080 with one 16Mi `/tmp` volume, all capabilities dropped,

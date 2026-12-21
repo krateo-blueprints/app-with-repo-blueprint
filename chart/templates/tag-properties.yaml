@@ -1,0 +1,58 @@
+{{- /*
+The composition's tags as GitHub custom properties on the repository this chart creates.
+
+A tag is a Kubernetes label on the composition (the platform's tag policy governs them). For every tag key the
+platform mirrors (listed in the ConfigMap cmp-tag-properties, key `keys`, one per line, written by the platform
+from the same source as the tag policy) that the composition carries with a non-empty value, one
+RepoCustomPropertyValue sets that property on the repository. The property definitions live at platform level,
+once per GitHub organisation; this chart never defines or deletes one.
+
+Both reads are `lookup`s, so nothing is rendered where there is no cluster to read (a plain `helm template`, the
+image-lock render) or no ConfigMap (a cluster where the platform does not mirror tags): an install there behaves
+exactly as before. The composition's labels are not in .Values, and Krateo's post-renderer stamps only its own
+krateo.io/composition-* labels on rendered objects, so the composition is read back by the global.composition*
+values Krateo injects. A label edit reaches GitHub within a resync or two (the composition controller re-renders
+on each resync, then the provider on its own), not instantly.
+
+The value is the label's own text: GitHub refuses a value outside the property's allowed values or pattern with
+a 422, which is the same rule the tag policy applies, so a non-compliant tag shows as a RepoCustomPropertyValue
+that is not Ready and carries GitHub's message, and no value lands on GitHub.
+*/}}
+{{- if .Values.repository.enabled }}
+{{- $g := .Values.global }}
+{{- $keys := list }}
+{{- $labels := dict }}
+{{- /* The ConfigMap is read from the platform namespace only, never from a value: a tenant can edit its own composition. */}}
+{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}
+{{- if and $cm (hasKey $cm "data") (hasKey $cm.data "keys") }}
+{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact }}
+{{- end }}
+{{- /* The composition is read from its own release namespace. The global.composition* values are rebuilt from the object by
+       the composition controller on every render (the whole `global` key is replaced, so a tenant cannot set them); the
+       namespace is cross-checked against .Release.Namespace anyway, and nothing is read when they disagree. */}}
+{{- if and $keys $g.compositionApiVersion $g.compositionKind $g.compositionName (eq ($g.compositionNamespace | default "") $.Release.Namespace) }}
+{{- $self := lookup $g.compositionApiVersion $g.compositionKind $.Release.Namespace $g.compositionName }}
+{{- if and $self (hasKey $self "metadata") (hasKey $self.metadata "labels") }}{{ $labels = $self.metadata.labels }}{{ end }}
+{{- end }}
+{{- range $key := $keys }}
+{{- $value := get $labels $key | default "" }}
+{{- if $value }}
+---
+apiVersion: github.krateo.io/v2022-11-28
+kind: RepoCustomPropertyValue
+metadata:
+  name: {{ printf "%s-prop-%s-%s" (include "app-with-repo.name" $ | trunc 36 | trimSuffix "-") ($key | lower | replace "_" "-" | replace "." "-" | trunc 24 | trimSuffix "-") (sha256sum $key | trunc 6) }}
+  labels:
+    {{- include "app-with-repo.labels" $ | nindent 4 }}
+    krateo.io/composition-id: {{ $.Values.global.compositionId | default "" | quote }}
+spec:
+  configurationRef:
+    name: {{ $.Values.repository.configurationRef.name | quote }}
+    namespace: {{ $.Values.repository.configurationRef.namespace | quote }}
+  owner: {{ required "repository.org is required: the GitHub organisation the repository is created in" $.Values.repository.org | quote }}
+  repo: {{ required "repository.name is required: the name of the repository to create" $.Values.repository.name | quote }}
+  property_name: {{ $key | quote }}
+  value: {{ $value | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
