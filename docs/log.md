@@ -11,6 +11,12 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: runs-on and the vocabulary check
+
+`krateo.io/runs-on: github,any-cluster` (PUBLISHING.md rule 24: the repository lives on GitHub, the workload runs on any cluster). New
+`hack/check_marketplace.py` holds kind, category, maturity and runs-on to the Marketplace vocabulary, which lint fetches from the
+charts repository at a pinned commit; an outcome without a runs-on fails it. kind, category and maturity were already right.
+
 ## Unreleased: krateo.io/creates in the count form
 
 `krateo.io/creates` is now `1 apps/Deployment`, `1 core/Service`, `1 github.krateo.io/Repository`: the form PUBLISHING.md rule 20 defines
