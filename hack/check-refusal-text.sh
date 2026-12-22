@@ -21,5 +21,5 @@ new = '{{- fail "workload.size must be one of small, medium, large" -}}'
 assert new in s
 open(p, "w").write(s.replace(new, '{{- fail (printf "workload.size must be small, medium or large, got %q" $size) -}}'))
 PY
-render "$OLD" | grep -q "$PLANT" || { echo "FAIL  control: the previous text did not print the planted value, so this check cannot fail"; exit 1; }
+oldout="$(render "$OLD")"; echo "$oldout" | grep -q "$PLANT" || { echo "FAIL  control: the previous text did not print the planted value, so this check cannot fail"; exit 1; }
 echo "PASS  control: the previous text prints it"
