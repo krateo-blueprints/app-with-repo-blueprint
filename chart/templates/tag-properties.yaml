@@ -15,8 +15,10 @@ values Krateo injects. A label edit reaches GitHub within a resync or two (the c
 on each resync, then the provider on its own), not instantly.
 
 The value is the label's own text: GitHub refuses a value outside the property's allowed values or pattern with
-a 422, which is the same rule the tag policy applies, so a non-compliant tag shows as a RepoCustomPropertyValue
-that is not Ready and carries GitHub's message, and no value lands on GitHub.
+a 422, which is the same rule the tag policy applies, so a non-compliant tag leaves GitHub with its old value (or none)
+and shows as a composition that is not Ready ("1 of N managed children are not ready"), with the
+RepoCustomPropertyValue at Synced=False ("update failed: unexpected status: 422"); GitHub's own sentence is only in
+the provider's log, not in the status.
 */}}
 {{- if .Values.repository.enabled }}
 {{- $g := .Values.global }}
