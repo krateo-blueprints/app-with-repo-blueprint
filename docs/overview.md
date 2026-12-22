@@ -47,8 +47,10 @@ sets that custom property on the repository (`<release>-prop-<key>-<hash>`, same
   install elsewhere behaves exactly as before.
 - The property **definitions** (name, allowed values or pattern) are not created here: they exist once per GitHub
   organisation, at platform level. This chart never defines or deletes one. A value GitHub refuses (outside the
-  property's allowed values or pattern) leaves that `RepoCustomPropertyValue` not Ready with GitHub's message, and no
-  value on GitHub.
+  property's allowed values or pattern) is not applied: GitHub keeps the old value (or none). The composition is
+  then not Ready, with "1 of N managed children are not ready: repocustompropertyvalues/<namespace>/<name>", and
+  that `RepoCustomPropertyValue` shows `Synced=False`, "update failed: unexpected status: 422: invalid status code:
+  422". GitHub's own sentence about the refused value is not in the resource's status, only in the provider's log.
 - The composition's labels are read back with `lookup` (the global values Krateo injects name the composition), so
   they are not part of `values.yaml`. A label edit reaches GitHub within about two resyncs, not instantly.
 - Deleting a `RepoCustomPropertyValue` (a tag removed, or the composition deleted) unsets that one property on that
