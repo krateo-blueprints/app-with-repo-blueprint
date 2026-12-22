@@ -22,7 +22,7 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
       "large"  (dict "requests" (dict "cpu" "250m" "memory" "128Mi") "limits" (dict "cpu" "500m" "memory" "256Mi")) -}}
 {{- $size := .Values.workload.size -}}
 {{- if not (hasKey $sizes $size) -}}
-{{- fail (printf "workload.size must be small, medium or large, got %q" $size) -}}
+{{- fail "workload.size must be one of small, medium, large" -}}
 {{- end -}}
 {{- toYaml (get $sizes $size) -}}
 {{- end -}}

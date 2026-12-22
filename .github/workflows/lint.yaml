@@ -119,6 +119,9 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/krateo-blueprints/charts/${VOCABULARY_COMMIT}/vocabulary/marketplace.yaml" -o /tmp/vocabulary.yaml
           python3 -I hack/check_marketplace.py "$STAMPED/Chart.yaml" /tmp/vocabulary.yaml
 
+      - name: refusal texts name the field, not the value (with a control)
+        run: hack/check-refusal-text.sh
+
       - name: helm-unittest (REQUIRED, fails without the plugin)
         run: |
           set -euo pipefail
