@@ -26,6 +26,17 @@ cluster-scoped object, no private image.
 - **It does not adopt blueprint contract v2.** The contract's identity, role, SSO, health and ticketing sections
   describe a blueprint that fronts an external system; this one doesn't, so it carries no `blueprintContract`.
 
+## What an install creates
+
+`krateo.io/creates` in `Chart.yaml` lists the kinds as counts (`1 apps/Deployment`, `1 core/Service`, `1 github.krateo.io/Repository`);
+what each one is:
+
+| kind | what it is |
+|---|---|
+| `apps/Deployment` | a small web workload with CPU and memory requests |
+| `core/Service` | a cluster-internal address for the workload |
+| `github.krateo.io/Repository` | one GitHub repository in the organisation you name |
+
 ## Install
 
 Published to `oci://ghcr.io/krateo-blueprints/charts/app-with-repo`, on the marketplace channel `blueprints`.

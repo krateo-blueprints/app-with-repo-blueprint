@@ -21,11 +21,13 @@ annotations:
   krateo.io/kind: outcome
   krateo.io/category: environment
   krateo.io/maturity: alpha
-  # What an install creates, checked against the default render (rule 20): group/Kind, one per line, sorted.
+  # What an install creates, in the form PUBLISHING.md rule 20 defines and the portal reads: `<count> <group>/<Kind>`, one
+  # per line, sorted by group/Kind, counted over the default render (hack/check_creates.py holds it to that render). No
+  # description text: what each kind is for is in the README.
   krateo.io/creates: |-
-    apps/Deployment: A small web workload with CPU and memory requests
-    core/Service: A cluster-internal address for the workload
-    github.krateo.io/Repository: One GitHub repository in the organisation you name
+    1 apps/Deployment
+    1 core/Service
+    1 github.krateo.io/Repository
   # The Repository kind is served by github-provider-kog, which must be installed (rule 21).
   krateo.io/requires-crd: repositories.github.krateo.io
   # The one image the chart runs, by digest (nginx-unprivileged 1.30.9, alpine-slim, public on Amazon ECR
