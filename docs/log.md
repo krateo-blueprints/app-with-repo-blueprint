@@ -11,6 +11,14 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: krateo.io/creates in the count form
+
+`krateo.io/creates` is now `1 apps/Deployment`, `1 core/Service`, `1 github.krateo.io/Repository`: the form PUBLISHING.md rule 20 defines
+(`<count> <group>/<Kind>`, sorted) and the one the portal reads. Releases 0.1.2 to 0.1.4 carried `group/Kind: description` lines, which the portal
+leaves out as lines that do not parse, so it showed "unknown" for what the blueprint creates. The descriptions moved to the README ("What an install
+creates"), because a description cannot be derived from a render and rots. `hack/check_creates.py` now holds the grammar, the sort order and the
+counts to the default render (with the two required repository values supplied), and its self-test runs first.
+
 ## Unreleased: tags become GitHub custom properties
 
 New `templates/tag-properties.yaml`: one `RepoCustomPropertyValue` per tag the platform mirrors (ConfigMap
