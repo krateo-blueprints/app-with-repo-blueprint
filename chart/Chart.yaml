@@ -21,6 +21,8 @@ annotations:
   krateo.io/kind: outcome
   krateo.io/category: environment
   krateo.io/maturity: alpha
+  # Where the result runs (rule 24): the workload on any cluster, the repository on GitHub.
+  krateo.io/runs-on: github,any-cluster
   # What an install creates, in the form PUBLISHING.md rule 20 defines and the portal reads: `<count> <group>/<Kind>`, one
   # per line, sorted by group/Kind, counted over the default render (hack/check_creates.py holds it to that render). No
   # description text: what each kind is for is in the README.
