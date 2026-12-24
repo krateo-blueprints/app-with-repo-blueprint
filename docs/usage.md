@@ -50,6 +50,20 @@ Deleting the composition deletes the GitHub repository. The `Repository` is a co
 `repository.visibility` is applied once, at creation. To change it, delete the composition (which deletes the
 repository) and create a new one with the other value.
 
+## Tags on the repository
+
+The platform's tags (labels on the composition, governed by the platform's tag policy) become custom properties of the repository, one
+`RepoCustomPropertyValue` per tag key the platform mirrors. The behaviour below was tested against a stand-in for GitHub's API.
+
+- **The GitHub App lacks the permission for custom properties.** The repository is created. The composition is not Ready and names the tag
+  resources, whose status says `AuthorizationDenied`. When the permission is granted the tags arrive by themselves (107 s in the test); nobody
+  has to do anything.
+- **The platform's list of tag keys is withdrawn and published again.** The tags come back from the labels (62 s in the test). A property that
+  did not come from the platform is never touched.
+- **Known limit.** A tag removed while the permission is missing stays on GitHub, and the composition still shows Ready: only the tag resource
+  itself shows the error, and it finishes by itself once the permission is back. When a tag on GitHub differs from the composition's, look at the
+  `RepoCustomPropertyValue` objects carrying the label `krateo.io/composition-id=<id>`.
+
 ## Testing
 
 A render and unit test needs no cluster: `helm unittest "$(hack/stamp.sh)"`. An install test creates a real
