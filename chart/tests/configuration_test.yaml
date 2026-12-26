@@ -1,0 +1,124 @@
+suite: the platform says which provider configuration is used, for all namespaces
+templates:
+  - templates/repository.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data: {githubConfiguration: all-config, githubConfigurationNamespace: git-ns}
+tests:
+  - it: the platform's configuration is used with the default value
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: all-config}
+      - equal: {path: spec.configurationRef.namespace, value: git-ns}
+  - it: repeating it is accepted
+    set:
+      repository.configurationRef.name: all-config
+      repository.configurationRef.namespace: git-ns
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: all-config}
+  - it: another one stops the render
+    set:
+      repository.configurationRef.name: other-config
+    asserts:
+      - failedTemplate:
+          errorPattern: 'other than the one the platform set'
+---
+suite: the namespace's own object wins over the setting for all
+templates:
+  - templates/repository.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data: {githubConfiguration: all-config}
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data: {githubConfiguration: team-config}
+tests:
+  - it: the namespace's configuration is used
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: team-config}
+      - equal: {path: spec.configurationRef.namespace, value: krateo-system}
+---
+suite: a binding that names no GitHub configuration leaves the default, and only the default
+templates:
+  - templates/repository.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data: {neutronConfiguration: project-a-cfg}
+tests:
+  - it: the default is used
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: github-blueprints-config}
+  - it: another namespace stops the render
+    set:
+      repository.configurationRef.namespace: other-ns
+    asserts:
+      - failedTemplate:
+          errorPattern: 'the platform has not set'
+---
+suite: the tag objects use the same configuration
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  repository.org: example-org
+  repository.name: shop-code
+  global.compositionApiVersion: composition.krateo.io/v0-1-4
+  global.compositionKind: AppWithRepo
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-4/AppWithRepo": {gvr: {group: composition.krateo.io, version: v0-1-4, resource: appwithrepos}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data: {keys: billing}
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data: {githubConfiguration: team-config}
+    - apiVersion: composition.krateo.io/v0-1-4
+      kind: AppWithRepo
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100}}
+tests:
+  - it: a tag is written with the platform's configuration
+    asserts:
+      - equal: {path: spec.configurationRef.name, value: team-config}

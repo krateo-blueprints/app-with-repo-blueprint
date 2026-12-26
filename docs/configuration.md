@@ -22,7 +22,7 @@ The schema (`chart/values.schema.json`) is closed at every level. `repository` i
 | `repository.name` | string | none, required | 1 to 100 characters, letters, digits, `.`, `_`, `-` |
 | `repository.description` | string | `Created by a Krateo blueprint.` | at most 350 characters |
 | `repository.visibility` | string | `private` | `private` or `public`; create-only |
-| `repository.configurationRef.name` | string | `github-blueprints-config` | the provider's `RepositoryConfiguration` |
+| `repository.configurationRef.name` | string | `github-blueprints-config` | the provider's `RepositoryConfiguration`; leave the default, the platform decides (see the overview) |
 | `repository.configurationRef.namespace` | string | `krateo-system` | where that configuration lives |
 | `workload.size` | string | `small` | `small`, `medium`, `large` |
 | `workload.replicas` | integer | `1` | 1 to 5 |

@@ -46,14 +46,14 @@ tests:
       - equal: {path: spec.visibility, value: public}
       - equal: {path: spec.private, value: false}
 
-  - it: takes the configuration reference from values
+  - it: a configuration the platform has not set stops the render
     template: templates/repository.yaml
     set:
       repository.configurationRef.name: other-config
       repository.configurationRef.namespace: other-ns
     asserts:
-      - equal: {path: spec.configurationRef.name, value: other-config}
-      - equal: {path: spec.configurationRef.namespace, value: other-ns}
+      - failedTemplate:
+          errorPattern: 'the platform has not set'
 
   - it: labels the workload's pods and the repository with the composition id
     set:

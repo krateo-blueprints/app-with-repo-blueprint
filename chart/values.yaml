@@ -9,6 +9,7 @@ repository:
   visibility: private
   # Which RepositoryConfiguration authenticates the provider. The configuration is looked up in the namespace
   # named here, not in the composition's own: the child platform keeps it in krateo-system.
+  # The platform decides which one (keys githubConfiguration and githubConfigurationNamespace): leave the default.
   configurationRef:
     name: github-blueprints-config
     namespace: krateo-system
