@@ -44,6 +44,7 @@ kubectl -n my-team get repositories.github.krateo.io
 ## Deleting
 
 Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it. Deleting the namespace deletes the composition and so the repository too.
+If the configuration can't see the repository when the composition is deleted, only the object is removed: the repository stays at GitHub and has to be deleted there.
 
 ## Changing visibility
 

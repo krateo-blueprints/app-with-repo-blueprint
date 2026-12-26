@@ -16,7 +16,7 @@ cluster-scoped object, no private image.
 ## Read this before you install
 
 - **It creates a real GitHub repository** in the organisation you name. Use an organisation meant for this.
-- **Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it.**
+- **Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it. If the configuration can't see the repository when the composition is deleted, only the object is removed: the repository stays at GitHub and has to be deleted there.**
 - **After removal one `Lease` stays:** After removal one Lease named `<version>.<plural>.composition.krateo.io` stays in `krateo-system`; it is an expired lock without any function, and it is reused if the package is installed again (core-provider#1076).
 - **`visibility` is applied at creation only.** The provider never reconciles it, so editing it on the composition
   does nothing. To change it, delete the composition and create a new one.
