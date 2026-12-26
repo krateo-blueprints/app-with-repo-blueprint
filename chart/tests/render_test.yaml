@@ -18,6 +18,11 @@ tests:
       - containsDocument: {kind: Repository, apiVersion: github.krateo.io/v2022-11-28, name: shop-repo}
         template: templates/repository.yaml
 
+  - it: keeps the repository when the application is deleted
+    template: templates/repository.yaml
+    asserts:
+      - equal: {path: metadata.annotations, value: {krateo.io/deletion-policy: orphan}}
+
   - it: sets no namespace on any object, so the composition's namespace applies
     asserts:
       - notExists: {path: metadata.namespace}

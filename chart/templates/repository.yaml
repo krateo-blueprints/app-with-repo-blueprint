@@ -3,6 +3,9 @@ apiVersion: github.krateo.io/v2022-11-28
 kind: Repository
 metadata:
   name: {{ include "app-with-repo.name" . }}-repo
+  # The provider leaves the repository at GitHub when this object is deleted.
+  annotations:
+    krateo.io/deletion-policy: orphan
   labels:
     {{- include "app-with-repo.labels" . | nindent 4 }}
     # The composition's UID (global.compositionId, injected by Krateo). Read with a default and never `required`:
