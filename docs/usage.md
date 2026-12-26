@@ -43,13 +43,33 @@ kubectl -n my-team get repositories.github.krateo.io
 
 ## Deleting
 
-Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it. Deleting the namespace deletes the composition and so the repository too.
-If the configuration can't see the repository when the composition is deleted, only the object is removed: the repository stays at GitHub and has to be deleted there.
+**The repository is kept.** Deleting the composition (or its namespace) removes the `Repository` object, not the repository at GitHub: the chart annotates the object `krateo.io/deletion-policy: orphan`. A kept repository no longer carries the tags the platform had set on it. When it is no longer wanted, an administrator deletes it: at GitHub after the composition is gone, or, before deleting the composition, by removing that annotation from the `Repository` object and then deleting the composition (check right before that the annotation is still gone; the configuration must be able to see the repository, otherwise it stays).
+
+## Look first
+
+The blueprint is meant to create a new repository: order a name that is not in use. To check a name before ordering, someone who may create `Repository` objects in the namespace can apply one that only looks:
+
+```yaml
+apiVersion: github.krateo.io/v2022-11-28
+kind: Repository
+metadata:
+  name: look-shop-code
+  namespace: my-team
+  annotations:
+    krateo.io/management-policy: observe   # reads only: creates, changes and deletes nothing
+spec:
+  configurationRef:
+    name: github-blueprints-config
+    namespace: krateo-system
+  org: <your-org>
+  name: shop-code
+```
+
+`status.id` set: a repository with that name exists, so choose another name. `Ready=False` with reason `CreateWithheldByPolicy`: none was found. That can also mean that the configuration is not allowed to see it, so it is not proof that the name is free. Delete the looking object afterwards; this leaves GitHub as it is.
 
 ## Changing visibility
 
-`repository.visibility` is applied once, at creation. To change it, delete the composition (which deletes the
-repository) and create a new one with the other value.
+`repository.visibility` is applied once, at creation. To change it afterwards, change it at GitHub.
 
 ## Tags on the repository
 

@@ -13,7 +13,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["org", "name"],
-      "description": "The GitHub repository this composition creates. Deleting the composition deletes the repository.",
+      "description": "The GitHub repository this composition creates. The repository is kept at GitHub when the composition is deleted.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -44,7 +44,7 @@
           "type": "string",
           "enum": ["private", "public"],
           "default": "private",
-          "description": "private or public. Applied when the repository is created; changing it later does nothing, so recreate the composition to change it."
+          "description": "private or public. Applied when the repository is created; changing it later does nothing, so change it at GitHub."
         },
         "configurationRef": {
           "type": "object",

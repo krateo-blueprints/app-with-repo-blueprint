@@ -24,10 +24,7 @@ A small Krateo blueprint that creates a workload and a GitHub repository togethe
 It creates one Deployment (an unprivileged nginx, pinned by digest), one ClusterIP Service and one `github.krateo.io`
 `Repository`. Nothing else.
 
-Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and
-github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR
-`krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it.
-If the configuration can't see the repository when the composition is deleted, only the object is removed: the repository stays at GitHub and has to be deleted there.
+**The repository is kept.** Deleting the composition (or its namespace) removes the `Repository` object, not the repository at GitHub: the chart annotates the object `krateo.io/deletion-policy: orphan`. A kept repository no longer carries the tags the platform had set on it. When it is no longer wanted, an administrator deletes it: at GitHub after the composition is gone, or, before deleting the composition, by removing that annotation from the `Repository` object and then deleting the composition (check right before that the annotation is still gone; the configuration must be able to see the repository, otherwise it stays). How to check a name first: [usage.md](usage.md#look-first).
 
 ## Where to go next
 

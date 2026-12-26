@@ -16,10 +16,10 @@ cluster-scoped object, no private image.
 ## Read this before you install
 
 - **It creates a real GitHub repository** in the organisation you name. Use an organisation meant for this.
-- **Deleting the composition deletes the GitHub repository. The `Repository` is a composed object, and github-provider-kog deletes the repository on GitHub when its CR is deleted (annotate the CR `krateo.io/deletion-policy: orphan` to keep it; this chart does not). Everything in the repository goes with it. If the configuration can't see the repository when the composition is deleted, only the object is removed: the repository stays at GitHub and has to be deleted there.**
+- **The repository is kept.** Deleting the composition (or its namespace) removes the `Repository` object, not the repository at GitHub: the chart annotates the object `krateo.io/deletion-policy: orphan`. A kept repository no longer carries the tags the platform had set on it. When it is no longer wanted, an administrator deletes it: at GitHub after the composition is gone, or, before deleting the composition, by removing that annotation from the `Repository` object and then deleting the composition (check right before that the annotation is still gone; the configuration must be able to see the repository, otherwise it stays). Use a name that is not in use yet ([look first](docs/usage.md#look-first)).
 - **After removal one `Lease` stays:** After removal one Lease named `<version>.<plural>.composition.krateo.io` stays in `krateo-system`; it is an expired lock without any function, and it is reused if the package is installed again (core-provider#1076).
 - **`visibility` is applied at creation only.** The provider never reconciles it, so editing it on the composition
-  does nothing. To change it, delete the composition and create a new one.
+  does nothing. Change it at GitHub.
 - **It needs github-provider-kog** and a `RepositoryConfiguration` that authenticates it. By default the chart
   names `github-blueprints-config` in `krateo-system` (`repository.configurationRef`).
 - **Metering is the platform's.** This chart declares nothing about usage or cost: the platform decides what to

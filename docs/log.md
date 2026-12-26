@@ -11,6 +11,12 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: the repository is kept
+
+- The `Repository` carries `krateo.io/deletion-policy: orphan`, so deleting the composition keeps the repository at GitHub. Existing
+  applications get the annotation at the upgrade.
+- usage.md says how to check a repository name before ordering, and how an administrator deletes a kept repository.
+
 ## Unreleased: the platform names the provider configuration
 
 `repository.configurationRef` is checked against the platform's `githubConfiguration` and `githubConfigurationNamespace` (see the
