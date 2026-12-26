@@ -49,8 +49,7 @@ metadata:
     krateo.io/composition-id: {{ $.Values.global.compositionId | default "" | quote }}
 spec:
   configurationRef:
-    name: {{ $.Values.repository.configurationRef.name | quote }}
-    namespace: {{ $.Values.repository.configurationRef.namespace | quote }}
+    {{- include "app-with-repo.configurationRef" $ | nindent 4 }}
   owner: {{ required "repository.org is required: the GitHub organisation the repository is created in" $.Values.repository.org | quote }}
   repo: {{ required "repository.name is required: the name of the repository to create" $.Values.repository.name | quote }}
   property_name: {{ $key | quote }}

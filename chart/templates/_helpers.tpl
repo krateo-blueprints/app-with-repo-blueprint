@@ -26,3 +26,30 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end -}}
 {{- toYaml (get $sizes $size) -}}
 {{- end -}}
+
+{{- /* Which provider configuration authenticates the repository, and so with whose token. The platform decides it: for one namespace
+       in krateo-system/project-binding-<namespace>, for all of them in krateo-system/cmp-project-binding-settings (keys
+       githubConfiguration and githubConfigurationNamespace, default krateo-system; the namespace's own object wins). Both are read
+       by name. repository.configurationRef stays at its default or repeats what the platform set; any other value stops the render.
+       With neither key the default is used, and only the default. */ -}}
+{{- define "app-with-repo.configurationRef" -}}
+{{- $v := .Values.repository.configurationRef -}}
+{{- $isDefault := and (eq $v.name "github-blueprints-config") (eq $v.namespace "krateo-system") -}}
+{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Release.Namespace) -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $name := "" -}}{{- $ns := "" -}}
+{{- range $source := list $b $s -}}
+{{- if and (not $name) $source $source.data -}}
+{{- $name = get $source.data "githubConfiguration" | default "" | toString -}}
+{{- $ns = get $source.data "githubConfigurationNamespace" | default "krateo-system" | toString -}}
+{{- end -}}
+{{- end -}}
+{{- if $name -}}
+{{- if and (not $isDefault) (or (ne $v.name $name) (ne $v.namespace $ns)) -}}{{- fail "repository.configurationRef names a provider configuration other than the one the platform set; remove it or leave the default" -}}{{- end -}}
+{{- else -}}
+{{- if not $isDefault -}}{{- fail "repository.configurationRef names a provider configuration the platform has not set; leave the default" -}}{{- end -}}
+{{- $name = $v.name -}}{{- $ns = $v.namespace -}}
+{{- end -}}
+name: {{ $name | quote }}
+namespace: {{ $ns | quote }}
+{{- end -}}

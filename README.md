@@ -57,7 +57,7 @@ As a composition, core-provider generates the `AppWithRepo` kind from the chart'
 | `repository.name` | none, required | the repository name |
 | `repository.visibility` | `private` | `private` or `public`, create-only |
 | `repository.description` | a sentence | the repository description |
-| `repository.configurationRef` | `github-blueprints-config` in `krateo-system` | the provider's `RepositoryConfiguration` |
+| `repository.configurationRef` | `github-blueprints-config` in `krateo-system` | the provider's `RepositoryConfiguration`; leave the default, the platform decides |
 | `workload.size` | `small` | `small`, `medium` or `large`: sets requests and limits |
 | `workload.replicas` | `1` | pod replicas |
 | `image.*` | nginx-unprivileged, by digest | the image; a tag is refused |

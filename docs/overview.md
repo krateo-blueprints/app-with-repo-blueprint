@@ -31,6 +31,11 @@ namespace unless `namespace` is given. A tenant's composition namespace holds no
 names the namespace explicitly, defaulting to `krateo-system`, where the platform keeps
 `github-blueprints-config`.
 
+The platform decides the configuration. It can set one for a namespace (`krateo-system/project-binding-<namespace>`) or for all
+of them (`krateo-system/cmp-project-binding-settings`), with the keys `githubConfiguration` and `githubConfigurationNamespace`
+(default `krateo-system`); the namespace's own object wins. `repository.configurationRef` stays at its default or repeats what
+the platform set. Any other value stops the render, also where the platform sets nothing.
+
 `visibility` and the equivalent `private` boolean are set together from `repository.visibility`. The provider honours
 them at creation only. `auto_init` is true, so the repository starts with a first commit.
 

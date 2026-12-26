@@ -11,6 +11,12 @@ timestamp: 2026-12-14T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: the platform names the provider configuration
+
+`repository.configurationRef` is checked against the platform's `githubConfiguration` and `githubConfigurationNamespace` (see the
+overview page). **Before updating:** an application that names another configuration than the default stops at the update until the
+platform sets the key to the configuration it uses. The refusal changes nothing that exists.
+
 ## Unreleased: runs-on and the vocabulary check
 
 `krateo.io/runs-on: github,any-cluster` (PUBLISHING.md rule 24: the repository lives on GitHub, the workload runs on any cluster). New
